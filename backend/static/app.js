@@ -94,7 +94,9 @@ function setAnnouncementActive(isActive) {
 }
 
 function getActiveServants() {
-    if (document.getElementById('server-select')?.value !== 'CN') {
+    const server = document.getElementById('server-select')?.value;
+    if (server === 'TW') return ALL_DATA.twServants || [];
+    if (server !== 'CN') {
         return ALL_DATA.servants;
     }
     const overrides = new Map((ALL_DATA.cnServants || []).map(servant => [servant.id, servant]));
@@ -102,6 +104,21 @@ function getActiveServants() {
     return ALL_DATA.servants
         .filter(servant => !unavailable.has(servant.id))
         .map(servant => overrides.get(servant.id) || servant);
+}
+
+function getActiveCraftEssences() {
+    return document.getElementById('server-select').value === 'TW'
+        ? ALL_DATA.twCraftEssences || []
+        : ALL_DATA.craftEssences;
+}
+
+function renderTaiwanDataStatus() {
+    const label = document.getElementById('tw-data-status');
+    const missing = [];
+    if (!ALL_DATA.twServants?.length) missing.push('從者實裝資料');
+    if (!ALL_DATA.twCraftEssences?.length) missing.push('羈絆禮裝實裝資料');
+    label.textContent = missing.length ? `缺少台服資料：${missing.join('、')}` : '';
+    label.hidden = document.getElementById('server-select').value !== 'TW' || !missing.length;
 }
 
 function showFlash(message, type = 'info', duration = 4000) {
@@ -404,11 +421,7 @@ function ensureExcludeSvtVisible(id) {
 }
 
 function isSupportCandidateCe(ce) {
-    if (!ce) return false;
-    const server = document.getElementById('server-select').value;
-    if (ce.server === 'JP' && server !== 'JP') {
-        return false;
-    }
+    if (!isCeVisibleOnServer(ce)) return false;
     if (ce.id === 9403520 || ce.id === 9401970) {
         return true;
     }
@@ -443,14 +456,14 @@ function isCeVisibleOnServer(ce) {
     return ce.server !== 'JP' || server === 'JP';
 }
 
-function pruneInvalidSelectionsByServer() {
+function pruneInvalidSelectionsByServer(serverChanged = false) {
     let changed = false;
-    const server = document.getElementById('server-select').value;
+    const craftEssences = getActiveCraftEssences();
 
     for (const setKey of ['supportLockCe', 'excludeSupportCe', 'includeCe', 'excludeCe']) {
         for (const id of Array.from(SELECTIONS[setKey])) {
-            const ce = ALL_DATA.craftEssences.find(item => item.id === id);
-            if (!ce || (ce.server === 'JP' && server !== 'JP')) {
+            const ce = craftEssences.find(item => item.id === id);
+            if (!isCeVisibleOnServer(ce)) {
                 SELECTIONS[setKey].delete(id);
                 changed = true;
             }
@@ -479,7 +492,7 @@ function pruneInvalidSelectionsByServer() {
         }
     }
 
-    if (changed) {
+    if (changed || serverChanged) {
         renderSelectionList('ce', 'include');
         renderSelectionList('ce', 'exclude');
         renderSelectionList('ce', 'supportLock');
@@ -664,7 +677,7 @@ async function initApp() {
                 if (id === 'server-select') {
                     SELECTIONS.selectedEvents.clear();
                     renderEventSelection(true);
-                    if (pruneInvalidSelectionsByServer()) {
+                    if (pruneInvalidSelectionsByServer(true)) {
                         saveState();
                     }
                 } else if (id === 'enable-event-bonus') {
@@ -778,15 +791,17 @@ function renderEventSelection(autoSelect = false) {
     const details = document.getElementById('event-selection-details');
     const container = document.getElementById('event-checkboxes-container');
 
+    renderTaiwanDataStatus();
+    document.getElementById('tw-event-data-note').hidden = server !== 'TW';
     details.style.display = enabled ? 'block' : 'none';
     if (!enabled) return;
 
     // Extract unique events for current server
     const eventsMap = new Map();
     getActiveServants().forEach(svt => {
-        const bonuses = svt.event_bonuses ? svt.event_bonuses[server] : [];
-        const partyBonuses = svt.event_party_bonuses ? svt.event_party_bonuses[server] : [];
-        const extraBonuses = svt.event_extra_bonuses ? svt.event_extra_bonuses[server] : [];
+        const bonuses = svt.event_bonuses?.[server] || [];
+        const partyBonuses = svt.event_party_bonuses?.[server] || [];
+        const extraBonuses = svt.event_extra_bonuses?.[server] || [];
         [...bonuses, ...partyBonuses, ...extraBonuses].forEach(b => {
             eventsMap.set(b.id, b.name);
         });
@@ -794,7 +809,9 @@ function renderEventSelection(autoSelect = false) {
 
     container.innerHTML = '';
     if (eventsMap.size === 0) {
-        container.innerHTML = '<p style="font-size: 0.8rem; color: var(--pico-muted-color); margin: 0;">当前服务器无进行中的活动数据。</p>';
+        container.textContent = server === 'TW'
+            ? '目前沒有可套用的台服活動加成資料。'
+            : '当前服务器无进行中的活动数据。';
         return;
     }
 
@@ -1057,7 +1074,7 @@ function renderSelectionList(type, list) {
     const container = document.getElementById(getSelectionContainerId(type, list));
     if (!container) return;
     container.innerHTML = '';
-    const items = type === 'svt' ? getActiveServants() : ALL_DATA.craftEssences;
+    const items = type === 'svt' ? getActiveServants() : getActiveCraftEssences();
     
     const selection = (type === 'svt' && list === 'include') ? 
         Array.from(SELECTIONS.includeSvt.keys()) :
@@ -1227,9 +1244,9 @@ function renderEventBonuses(div, svt) {
     const enableEventBonus = document.getElementById('enable-event-bonus').checked;
     const server = document.getElementById('server-select').value;
     if (enableEventBonus) {
-        let bonuses = svt.event_bonuses ? svt.event_bonuses[server] : [];
-        let partyBonuses = svt.event_party_bonuses ? svt.event_party_bonuses[server] : [];
-        let extraBonuses = svt.event_extra_bonuses ? svt.event_extra_bonuses[server] : [];
+        let bonuses = svt.event_bonuses?.[server] || [];
+        let partyBonuses = svt.event_party_bonuses?.[server] || [];
+        let extraBonuses = svt.event_extra_bonuses?.[server] || [];
         
         // Filter based on selected events
         bonuses = bonuses.filter(b => SELECTIONS.selectedEvents.has(b.id));
@@ -1374,7 +1391,7 @@ function renderResults(teams, backendDuration, networkDuration) {
 
             if (i < team.CraftEssences.length) {
                 const ceInfo = team.CraftEssences[i];
-                const ce = ALL_DATA.craftEssences.find(c => c.id === ceInfo.id);
+                const ce = getActiveCraftEssences().find(c => c.id === ceInfo.id);
                 if (!ce) continue;
                 const div = createAvatar(ce.id, ce.name, ce.img, null, null, true);
 
@@ -1416,7 +1433,7 @@ function renderResults(teams, backendDuration, networkDuration) {
                 const wrapper = document.createElement('div');
                 wrapper.className = 'result-item-wrapper';
 
-                const ce = ALL_DATA.craftEssences.find(c => c.id === ceInfo.id);
+                const ce = getActiveCraftEssences().find(c => c.id === ceInfo.id);
                 if (!ce) return;
 
                  const div = createAvatar(ce.id, ce.name, ce.img, null, null, true);

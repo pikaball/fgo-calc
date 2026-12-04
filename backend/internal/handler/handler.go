@@ -25,12 +25,14 @@ type Handler struct {
 
 func NewHandler(repo *repository.Repository, service *service.CalculatorService, cfg *config.Config) (*Handler, error) {
 	data, err := json.Marshal(gin.H{
-		"servants":      repo.GetServants("JP"),
-		"cnServants":    repo.GetCNOverrides(),
-		"cnUnavailable": repo.GetCNUnavailable(),
-		"craftEssences": repo.GetCraftEssences(),
-		"traits":        repo.GetTraits(),
-		"dataUpdatedAt": repo.GetDataUpdatedAt(),
+		"servants":        repo.GetServants("JP"),
+		"cnServants":      repo.GetCNOverrides(),
+		"cnUnavailable":   repo.GetCNUnavailable(),
+		"twServants":      repo.GetServants("TW"),
+		"twCraftEssences": repo.GetRegionalCraftEssences("TW"),
+		"craftEssences":   repo.GetCraftEssences(),
+		"traits":          repo.GetTraits(),
+		"dataUpdatedAt":   repo.GetDataUpdatedAt(),
 	})
 	if err != nil {
 		return nil, err

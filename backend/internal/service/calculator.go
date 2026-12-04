@@ -103,7 +103,7 @@ func (s *CalculatorService) GetSupportCombinations(supportLimit int, serverType 
 
 	supportPool := []model.CraftEssence{}
 	supportByID := map[int]model.CraftEssence{}
-	craftEssences := s.repo.GetCraftEssences()
+	craftEssences := s.repo.GetRegionalCraftEssences(serverType)
 	for _, ce := range craftEssences {
 		if ce.Server == "JP" && serverType != "JP" {
 			continue
@@ -238,7 +238,7 @@ func (s *CalculatorService) GetCombination(num int, includeCe []int, excludeCe [
 		delete(excludeSet, id)
 	}
 
-	craftEssences := s.repo.GetCraftEssences()
+	craftEssences := s.repo.GetRegionalCraftEssences(serverType)
 	included := []model.CraftEssence{}
 	pool := []model.CraftEssence{}
 	for _, ce := range craftEssences {
@@ -255,6 +255,9 @@ func (s *CalculatorService) GetCombination(num int, includeCe []int, excludeCe [
 		}
 	}
 
+	if serverType == "TW" && len(included) != len(includeSet) {
+		return [][]model.CraftEssence{}
+	}
 	if len(pool) < num-len(included) {
 		return [][]model.CraftEssence{}
 	}
@@ -535,7 +538,7 @@ func (s *CalculatorService) Optimize(costLimit int, svtLimit int, ceLimit int, s
 	// Since we stream them now, we don't have them all in a list.
 	// But we know the Universe of CEs from repo.
 
-	allRepoCEs := s.repo.GetCraftEssences()
+	allRepoCEs := s.repo.GetRegionalCraftEssences(serverType)
 	ceIdToDense := make(map[int]int)
 	denseToCeId := []int{}
 

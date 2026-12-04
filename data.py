@@ -3,6 +3,7 @@ import json
 import sys
 import time
 import requests
+from tw_data import tw_name, tw_released_ids, tw_servant_forms
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 
@@ -100,52 +101,33 @@ attr_map = {
 
 # Event related functions
 def load_events():
-    files = ['chaldea-data/dist/wiki.events.1.json']
-    events = []
-    for file in files:
-        with open(file, 'r', encoding='utf-8') as f:
-            rawdata = json.load(f)
-            for data in rawdata:
-                event = {}
-                event['id'] = data['id']
-                event['name'] = data['name']
-                event['cn_name'] = data['name']
-                if 'mcLink' in data:
-                    event['cn_name'] = data['mcLink']
-                if not 'startTime' in data:
-                    continue
-                # if 'JP' not in data['startTime']:
-                #     continue
-                event['type'] = 1 # japan only
-                event['startTime_JP'] = data['startTime']['JP']
-                event['endTime_JP'] = data['endTime']['JP']
-                if 'CN' in data['startTime']:
-                    event['type'] = 0 # together japan and cn
-                    event['startTime_CN'] = data['startTime']['CN']
-                    event['endTime_CN'] = data['endTime']['CN']
-                events.append(event)
+    events = {}
+    for file in sorted(find_files("wiki.events")):
+        with open(file, encoding="utf-8") as f:
+            for raw in json.load(f):
+                event = events.setdefault(raw["id"], {
+                    "name": raw.get("mcLink") or raw["name"],
+                    "jp_name": raw["name"],
+                    "times": {},
+                })
+                for region in ("CN", "JP", "TW"):
+                    # Preserve the original JP/CN event source.
+                    if region != "TW" and not file.endswith("wiki.events.1.json"):
+                        continue
+                    start = raw.get("startTime", {}).get(region)
+                    end = raw.get("endTime", {}).get(region)
+                    if start and end:
+                        event["times"][region] = (start, end)
     return events
+
 
 events = load_events()
 
-def geteventbyid(id):
-    for event in events:
-        if event['id'] == id:
-            return event
-    return None
 
 def is_running(id, location):
-    now = datetime.now()
-    # now = datetime.fromtimestamp(1741172401)
-    event = geteventbyid(id)
-    if not event:
-        return False
-    if location == 'CN':
-        if event['type'] != 0:
-            return False
-        return now >= datetime.fromtimestamp(event['startTime_CN']) and now <= datetime.fromtimestamp(event['endTime_CN'])
-    else:
-        return now >= datetime.fromtimestamp(event['startTime_JP']) and now <= datetime.fromtimestamp(event['endTime_JP'])
+    times = events.get(id, {}).get("times", {}).get(location)
+    return times is not None and times[0] <= time.time() <= times[1]
+
 
 def loadskills():
     filename = 'chaldea-data/dist/baseSkills.json'
@@ -172,7 +154,15 @@ funcs = loadfuncs()
 
 exclude_events = [80059, 80077, 80044, 80072]
 
-def process_servant(test, available_costumes=None):
+def process_servant(test, available_costumes=None, region=None, regional=None, now=None):
+    if region == "TW":
+        data = {
+            'id': test['id'],
+            'name': tw_name(test['name'], 'svt_names'),
+            'diff': tw_servant_forms(test, regional, now),
+        }
+        return finish_servant(data, test, ("TW",))
+
     data = {}
     data['id'] = test['id']
 
@@ -301,6 +291,10 @@ def process_servant(test, available_costumes=None):
                     tmp.append(attr_map[value])
                     data['diff'][str(key)]['traits'] = tmp
 
+    return finish_servant(data, test, ("CN", "JP"))
+
+
+def finish_servant(data, test, regions):
     diffs = []
 
     for k in list(data['diff'].keys()):
@@ -313,50 +307,28 @@ def process_servant(test, available_costumes=None):
         if diffflag:
             diffs.append(k)
     
-    # Process event bonuses
-    data['event_bonuses'] = {"CN": [], "JP": []}
-    data['event_party_bonuses'] = {"CN": [], "JP": []}
-    data['event_extra_bonuses'] = {"CN": [], "JP": []}
-    if "extraPassive" in test:
-        for extra in test['extraPassive']:
-            extrainfo = extra['extraPassive'][0]
-            if not 'eventId' in extrainfo:
+    for key in ("event_bonuses", "event_party_bonuses", "event_extra_bonuses"):
+        data[key] = {region: [] for region in regions}
+    for extra in test.get("extraPassive", []):
+        details = extra.get("extraPassive") or []
+        event_id = details[0].get("eventId") if details else None
+        if event_id is None or event_id in exclude_events:
+            continue
+        for region in regions:
+            if not is_running(event_id, region):
                 continue
-            event_id = extrainfo['eventId']
-            
-            # Check for CN
-            if is_running(event_id, "CN") and event_id not in exclude_events:
-                skill = skills.get(extra['id'])
-                if skill:
-                    for func in skill['functions']:
-                        funcId = func['funcId']
-                        if funcs[funcId]['funcType'] == "servantFriendshipUp":
-                            event_info = geteventbyid(event_id)
-                            event_name = event_info['cn_name'] if event_info and event_info['cn_name'] else (event_info['name'] if event_info else str(event_id))
-                            target = data['event_party_bonuses'] if funcs[funcId].get('funcTargetType') == 'ptFull' else data['event_bonuses']
-                            target["CN"].append({
-                                'id': event_id, 
-                                'name': event_name, 
-                                'bonus': func["svals"][0]["RateCount"] // 10
-                            })
-                            break
-
-            # Check for JP
-            if is_running(event_id, "JP") and event_id not in exclude_events:
-                skill = skills.get(extra['id'])
-                if skill:
-                    for func in skill['functions']:
-                        funcId = func['funcId']
-                        if funcs[funcId]['funcType'] == "servantFriendshipUp":
-                            event_info = geteventbyid(event_id)
-                            event_name = event_info['cn_name'] if event_info and event_info['cn_name'] else (event_info['name'] if event_info else str(event_id))
-                            target = data['event_party_bonuses'] if funcs[funcId].get('funcTargetType') == 'ptFull' else data['event_bonuses']
-                            target["JP"].append({
-                                'id': event_id, 
-                                'name': event_name, 
-                                'bonus': func["svals"][0]["RateCount"] // 10
-                            })
-                            break
+            for func in skills.get(extra["id"], {}).get("functions", []):
+                definition = funcs.get(func["funcId"], {})
+                values = func.get("svals") or []
+                if definition.get("funcType") == "servantFriendshipUp" and values and "RateCount" in values[0]:
+                    event = events[event_id]
+                    key = "event_party_bonuses" if definition.get("funcTargetType") == "ptFull" else "event_bonuses"
+                    data[key][region].append({
+                        "id": event_id,
+                        "name": tw_name(event["jp_name"], "event_names") if region == "TW" else event["name"],
+                        "bonus": values[0]["RateCount"] // 10,
+                    })
+                    break
 
     return data
 
@@ -370,38 +342,22 @@ def load_event_detail():
                 event_details[data['id']] = data
     return event_details
 
-def apply_extra_event_bonuses(processed_servants):
+def apply_extra_event_bonuses(processed_servants, regions=("CN", "JP")):
     event_details = load_event_detail()
     for event_id, detail in event_details.items():
-        for location in ['CN', 'JP']:
+        for location in regions:
             if is_running(event_id, location):
                 for campaign in detail.get("campaigns", []):
-                    if campaign['target'] == "questFriendship":
+                    if campaign.get("target") == "questFriendship" and "value" in campaign:
                         bonus_value = campaign['value'] // 10
                         target_ids = campaign.get('targetIds', [])
                         for s in processed_servants:
                             if s['id'] in target_ids:
                                 s['event_extra_bonuses'][location].append({
                                     'id': event_id,
-                                    'name': detail['name'],
+                                    'name': tw_name(detail['name'], 'event_names') if location == 'TW' else detail['name'],
                                     'bonus': bonus_value
                                 })
-
-processed = []
-
-remove_list = [2501500, 1002100, 505600, 600710]
-
-for file in find_files("servants"):
-    raw = json.loads(open(file, "r").read())
-    for servant in raw:
-        try:
-            if servant['id'] in remove_list:
-                continue
-            processed.append(process_servant(servant))
-        except Exception as e:
-            print(f"Error processing servant {servant['name']}: {e}")
-
-apply_extra_event_bonuses(processed)
 
 def fetch_atlas_json(url, attempts=3):
     for attempt in range(attempts):
@@ -499,12 +455,67 @@ def load_cn_servants(jp_servants):
             cn_differences.append(cn_servant)
     return cn_differences, unavailable_ids
 
-cn_differences, cn_unavailable = load_cn_servants(processed)
-write_atomic('servants.json', json.dumps(processed, ensure_ascii=False, indent=4))
-write_atomic('cn.json', json.dumps(cn_differences, ensure_ascii=False, indent=4))
-write_atomic('cn_unavailable.txt', ''.join(f'{servant_id}\n' for servant_id in cn_unavailable))
-print(f'[+] CN servant differences: {len(cn_differences)}, unavailable: {len(cn_unavailable)}')
+def load_tw_servants(servants):
+    tw_ids = tw_released_ids()
+    candidates = {servant['id']: servant for servant in servants if servant['id'] in tw_ids}
+    if not candidates:
+        return []
+    endpoint = 'https://api.atlasacademy.io'
+    available = fetch_atlas_json(
+        f'{endpoint}/basic/TW/servant/search?rarity=0&rarity=1&rarity=2&rarity=3&rarity=4&rarity=5'
+    )
+    ids = sorted(candidates.keys() & {servant['id'] for servant in available})
+    print(f'[Atlas TW] Fetching {len(ids)} servants...', flush=True)
+    with ThreadPoolExecutor(max_workers=12) as executor:
+        regional_by_id = {
+            servant['id']: servant
+            for servant in executor.map(
+                fetch_atlas_json,
+                (f'{endpoint}/nice/TW/svt/{servant_id}?lore=true' for servant_id in ids),
+            )
+        }
 
-os.chdir('..')
+    now = time.time()
+    result = []
+    for servant_id, servant in sorted(candidates.items()):
+        regional = regional_by_id.get(servant_id)
+        if regional is None:
+            print(f'[Atlas TW] {servant_id} 缺少台服形態與追加特性資料')
+        result.append(process_servant(servant, region='TW', regional=regional, now=now))
+    apply_extra_event_bonuses(result, ('TW',))
+    return result
 
-print('[+] Servant info update done.')
+
+def main():
+    removed = {2501500, 1002100, 505600, 600710}
+    raw_servants = []
+    processed = []
+    for file in find_files('servants'):
+        for servant in json.loads(open(file).read()):
+            if servant['id'] in removed:
+                continue
+            try:
+                processed.append(process_servant(servant))
+                raw_servants.append(servant)
+            except Exception as error:
+                print(f"Error processing servant {servant['name']}: {error}")
+
+    tw_rows = [
+        json.dumps(servant, ensure_ascii=False, separators=(',', ':'))
+        for servant in load_tw_servants(raw_servants)
+    ]
+    write_atomic('tw_servants.json', '[\n' + ',\n'.join(tw_rows) + '\n]\n')
+    if '--tw-only' in sys.argv[1:]:
+        return
+
+    apply_extra_event_bonuses(processed)
+    cn_differences, cn_unavailable = load_cn_servants(processed)
+    write_atomic('servants.json', json.dumps(processed, ensure_ascii=False, indent=4))
+    write_atomic('cn.json', json.dumps(cn_differences, ensure_ascii=False, indent=4))
+    write_atomic('cn_unavailable.txt', ''.join(f'{servant_id}\n' for servant_id in cn_unavailable))
+    print(f'[+] CN servant differences: {len(cn_differences)}, unavailable: {len(cn_unavailable)}')
+    print('[+] Servant info update done.')
+
+
+if __name__ == '__main__':
+    main()

@@ -1130,9 +1130,12 @@
                     <select id="server-select">
                         <option value="JP">JP (日服)</option>
                         <option value="CN">CN (国服)</option>
+                        <option value="TW">TW (台服)</option>
                     </select>
                 </label>
             </div>
+
+            <small id="tw-data-status" role="status" hidden></small>
 
             <div class="crown-war-config">
                 <label style="margin-bottom: 0.5rem;">
@@ -1154,6 +1157,7 @@
 
             <details id="event-selection-details" style="display: none; margin-bottom: 1.5rem;">
                 <summary style="font-size: 0.8rem;">选择计算的活动</summary>
+                <small id="tw-event-data-note" hidden>缺少台服起訖時間或加成資料的活動不列入計算。</small>
                 <div id="event-checkboxes-container" style="display: grid; grid-template-columns: 1fr; gap: 0.5rem; padding: 0.5rem; background: rgba(0,0,0,0.02); border-radius: var(--pico-border-radius); border: 1px solid var(--pico-muted-border-color);">
                     <!-- 动态生成复选框 -->
                 </div>
@@ -1384,7 +1388,7 @@
         </article>
     </dialog>
 
-    <script src="/static/app.js?v=20260904-6"></script>
-    <script src="/static/picker.js?v=20260904-5"></script>
+    <script src="/static/app.js?v=20261204-1"></script>
+    <script src="/static/picker.js?v=20261204-1"></script>
 </body>
 </html>
