@@ -1,0 +1,238 @@
+[
+    {
+        "id": 9408220,
+        "name": "秘密任務",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94082200.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    103
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9408060,
+        "name": "手稿之翼",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94080600.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    104
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9407850,
+        "name": "檢查報告",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94078500.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    300,
+                    303
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9407740,
+        "name": "迦勒底晨光",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94077400.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    2654
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9308100,
+        "name": "英靈逢魔：劍之騎士",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_93081000.png",
+        "cost": 9,
+        "filters": [
+            [
+                [
+                    2883
+                ],
+                10
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9407480,
+        "name": "來自NFF的愛",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94074800.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    2821
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9406740,
+        "name": "夢想衣櫥",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94067400.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                2.5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9406200,
+        "name": "立於碧空之下",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94062000.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                2.5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9406010,
+        "name": "狼的故事",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94060100.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                2.5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9405170,
+        "name": "無雪之夜過後",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94051700.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9404360,
+        "name": "格蘭．卡瓦洛",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94043600.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9404180,
+        "name": "迦勒底晚餐時光",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94041800.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9403990,
+        "name": "名偵探芙爾摩斯",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94039900.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9403520,
+        "name": "迦勒底午茶時光",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94035200.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                5
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9401970,
+        "name": "迦勒底午餐時光",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94019700.png",
+        "cost": 12,
+        "filters": [
+            [
+                [],
+                10
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9400980,
+        "name": "英靈肖像：阿爾托莉亞．潘德拉剛",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94009800.png",
+        "cost": 5,
+        "filters": [
+            [
+                [],
+                -50
+            ]
+        ],
+        "server": "TW"
+    },
+    {
+        "id": 9408390,
+        "name": "至誠的一針",
+        "img": "https://static.atlasacademy.io/JP/EquipFaces/f_94083900.png",
+        "cost": 12,
+        "filters": [
+            [
+                [
+                    2780
+                ],
+                20
+            ]
+        ],
+        "server": "TW"
+    }
+]

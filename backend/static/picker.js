@@ -107,7 +107,7 @@ function isPickerItemSelected(id) {
 function populateModalGrid(filter = '') {
     const grid = document.getElementById('modal-grid');
     grid.innerHTML = '';
-    const items = currentModal.type === 'svt' ? getActiveServants() : ALL_DATA.craftEssences;
+    const items = currentModal.type === 'svt' ? getActiveServants() : getActiveCraftEssences();
 
     items.filter(item => {
         if (!item.name?.toLowerCase().includes(filter.toLowerCase())) return false;
@@ -117,8 +117,7 @@ function populateModalGrid(filter = '') {
             if (FILTER_STATE.stars.size > 0 && !detail.traits.some(value => FILTER_STATE.stars.has(value))) return false;
             if (FILTER_STATE.classes.size > 0 && !detail.traits.some(value => FILTER_STATE.classes.has(value))) return false;
         } else {
-            const server = document.getElementById('server-select').value;
-            if (item.server === 'JP' && server !== 'JP') return false;
+            if (!isCeVisibleOnServer(item)) return false;
             if ((currentModal.list === 'supportLock' || currentModal.list === 'excludeSupport') && !isSupportCandidateCe(item)) return false;
         }
         return true;

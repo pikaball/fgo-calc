@@ -1,5 +1,6 @@
 import json
 import os
+from tw_data import tw_name, tw_released_ids
 
 os.chdir('data')
 
@@ -68,4 +69,11 @@ ce_data.append(get_ce(9409490, [([105], 20)], server="JP"))
 
 open('ces.json','w').write(json.dumps(ce_data, ensure_ascii=False, indent=4))
 
-# print(get_ce(9311450, [([], 2)]))
+tw_ids = tw_released_ids()
+tw_ces = [
+    dict(ce, name=tw_name(find_ce(ce["id"])["name"], "ce_names"), server="TW")
+    for ce in ce_data if ce["id"] in tw_ids
+]
+with open("tw_ces.json.tmp", "w", encoding="utf-8") as file:
+    json.dump(tw_ces, file, ensure_ascii=False, indent=4)
+os.replace("tw_ces.json.tmp", "tw_ces.json")

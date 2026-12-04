@@ -404,3 +404,47 @@ func TestOptimizeBond15FullEventProviderStacksWithEventBuff(t *testing.T) {
 		t.Fatalf("expected bond=500 without event bonus, got %#v", plain)
 	}
 }
+
+func TestTaiwanSnapshotBondTraits(t *testing.T) {
+	dataDir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dataDir, "names"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"servants.json", "ces.json", "names/traits.json", "tw_servants.json", "tw_ces.json"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "..", "data", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dataDir, name), data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	repo, err := repository.NewRepository(dataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	calculator := NewCalculatorService(repo)
+
+	for _, tc := range []struct {
+		name        string
+		servant, ce int
+		wantBond    int
+	}{
+		{"Jekyll costume bonus", 600700, 9408390, 1000},
+		{"Jekyll beast bonus", 600700, 9407480, 1000},
+		{"eligible Artoria costume bonus", 100100, 9408390, 1200},
+		{"eligible Beni-enma beast bonus", 103700, 9407480, 1200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			teams, _ := calculator.Optimize(40, 1, 1, 0, nil, nil, nil, []int{tc.servant}, []string{"default"}, nil, []int{tc.ce}, nil, 1000, "TW", false, nil, nil, nil)
+			if len(teams) == 0 || len(teams[0].CraftEssences) != 1 || teams[0].CraftEssences[0].Id != tc.ce {
+				t.Fatalf("expected a team with servant %d and CE %d, got %#v", tc.servant, tc.ce, teams)
+			}
+			if teams[0].TotalBond != tc.wantBond {
+				t.Fatalf("total bond = %d, want %d", teams[0].TotalBond, tc.wantBond)
+			}
+		})
+	}
+}

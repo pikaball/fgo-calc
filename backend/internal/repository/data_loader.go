@@ -14,16 +14,18 @@ import (
 )
 
 type Repository struct {
-	servants      []model.Servant
-	cnServants    []model.Servant
-	cnOverrides   []model.Servant
-	cnUnavailable []int
-	craftEssences []model.CraftEssence
-	traits        map[int]string
-	ceEffects     map[string]map[int]map[int]map[string]model.CeEffect
-	dominateMap   map[int]int
-	dataUpdatedAt int64
-	announcements []model.Announcement
+	servants        []model.Servant
+	cnServants      []model.Servant
+	cnOverrides     []model.Servant
+	cnUnavailable   []int
+	twServants      []model.Servant
+	twCraftEssences []model.CraftEssence
+	craftEssences   []model.CraftEssence
+	traits          map[int]string
+	ceEffects       map[string]map[int]map[int]map[string]model.CeEffect
+	dominateMap     map[int]int
+	dataUpdatedAt   int64
+	announcements   []model.Announcement
 
 	db      *sql.DB
 	dataDir string
@@ -63,6 +65,7 @@ func (r *Repository) clearInternalData() {
 	clear(r.servants)
 	clear(r.cnServants)
 	clear(r.cnOverrides)
+	clear(r.twServants)
 }
 
 func (r *Repository) loadData(dataDir string) error {
@@ -129,6 +132,26 @@ func (r *Repository) loadData(dataDir string) error {
 		return err
 	}
 
+	for _, source := range []struct {
+		file   string
+		target any
+	}{
+		{"tw_servants.json", &r.twServants},
+		{"tw_ces.json", &r.twCraftEssences},
+	} {
+		raw, err := os.ReadFile(filepath.Join(dataDir, source.file))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(raw, source.target); err != nil {
+			return fmt.Errorf("%s: %w", source.file, err)
+		}
+	}
+	initializeTraits(r.twServants)
+
 	traitMapFile, err := os.Open(filepath.Join(dataDir, "names", "traits.json"))
 	if err != nil {
 		return err
@@ -187,6 +210,7 @@ func (r *Repository) precomputeCeEffects() {
 	r.ceEffects = make(map[string]map[int]map[int]map[string]model.CeEffect)
 	r.ceEffects["JP"] = buildCeEffects(r.servants, r.craftEssences)
 	r.ceEffects["CN"] = buildCeEffects(r.cnServants, r.craftEssences)
+	r.ceEffects["TW"] = buildCeEffects(r.twServants, r.twCraftEssences)
 }
 
 func buildCeEffects(servants []model.Servant, craftEssences []model.CraftEssence) map[int]map[int]map[string]model.CeEffect {
@@ -275,6 +299,9 @@ func (r *Repository) buildDominateMap() {
 }
 
 func (r *Repository) GetServants(server string) []model.Servant {
+	if server == "TW" {
+		return r.twServants
+	}
 	if server == "CN" {
 		return r.cnServants
 	}
@@ -286,6 +313,13 @@ func (r *Repository) GetCNOverrides() []model.Servant { return r.cnOverrides }
 func (r *Repository) GetCNUnavailable() []int { return r.cnUnavailable }
 
 func (r *Repository) GetCraftEssences() []model.CraftEssence {
+	return r.craftEssences
+}
+
+func (r *Repository) GetRegionalCraftEssences(server string) []model.CraftEssence {
+	if server == "TW" {
+		return r.twCraftEssences
+	}
 	return r.craftEssences
 }
 
@@ -302,8 +336,8 @@ func (r *Repository) GetAnnouncements() []model.Announcement {
 }
 
 func (r *Repository) GetCeEffects(server string) map[int]map[int]map[string]model.CeEffect {
-	if server == "CN" {
-		return r.ceEffects["CN"]
+	if effects, ok := r.ceEffects[server]; ok {
+		return effects
 	}
 	return r.ceEffects["JP"]
 }
